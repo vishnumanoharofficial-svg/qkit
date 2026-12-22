@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { CHRISTMAS_THEME } from '@/lib/constants';
+import { SantaHatIcon } from '@/components/christmas/ChristmasAccents';
 
 const NAV_LINKS = [
   { label: 'Home',            href: '/' },
@@ -88,11 +90,20 @@ export default function Header() {
           scrolled ? 'bg-white shadow-md border-b border-slate-100' : 'bg-white border-b border-slate-100'
         )}
       >
+        {CHRISTMAS_THEME && (
+          <div
+            className="h-[2.5px] w-full bg-gradient-to-r from-red-600 via-emerald-600 to-red-600"
+            aria-hidden="true"
+          />
+        )}
         <div className="container-qkit">
           <div className="flex items-center h-16 gap-4">
 
             {/* Logo */}
-            <Link href="/" className="flex items-center flex-shrink-0 group">
+            <Link href="/" className="relative flex items-center flex-shrink-0 group">
+              {CHRISTMAS_THEME && (
+                <SantaHatIcon className="absolute -top-2 -left-1.5 w-5 h-5 -rotate-12 z-10" />
+              )}
               <Image
                 src="/logo.png"
                 alt="qKIT Real Estate"

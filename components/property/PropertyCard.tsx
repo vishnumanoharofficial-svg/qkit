@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Heart, MapPin, Phone, MessageCircle, Camera, BedDouble, Bath, Move } from 'lucide-react';
 import { cn, formatIndianPrice, formatArea, buildWhatsAppUrl } from '@/lib/utils';
+import { CHRISTMAS_THEME } from '@/lib/constants';
+import { SantaHatIcon } from '@/components/christmas/ChristmasAccents';
 import type { PropertyListing } from '@/lib/types';
 
 interface PropertyCardProps {
@@ -91,6 +93,7 @@ export default function PropertyCard({
       className={cn(
         'bg-white rounded-2xl overflow-hidden shadow-card border border-slate-100',
         'hover:shadow-card-hover transition-all duration-300 hover:-translate-y-0.5 flex flex-col cursor-pointer',
+        CHRISTMAS_THEME && 'hover:border-red-200/80',
         listing.status === 'sold' && 'opacity-80',
         className
       )}
@@ -121,23 +124,22 @@ export default function PropertyCard({
           </div>
         )}
 
-        {/* For Sale / Rent / Lease badge — hide when sold */}
-        {listing.status !== 'sold' && (
-          <div className="absolute top-3 left-3">
-            <span className={cn('text-xs font-bold px-2.5 py-1 rounded-full shadow-sm', badge.cls)}>
-              {badge.label}
+        {/* Transaction / Sold badge top-left with optional festive Santa hat */}
+        <div className={cn('absolute left-3', CHRISTMAS_THEME ? 'top-3.5' : 'top-3')}>
+          <div className="relative inline-flex">
+            {CHRISTMAS_THEME && (
+              <SantaHatIcon className="absolute -top-2.5 -left-1.5 w-5 h-5 -rotate-12 z-10" />
+            )}
+            <span
+              className={cn(
+                'text-xs font-bold px-2.5 py-1 rounded-full shadow-sm',
+                listing.status === 'sold' ? 'bg-red-600 text-white' : badge.cls
+              )}
+            >
+              {listing.status === 'sold' ? 'Sold' : badge.label}
             </span>
           </div>
-        )}
-
-        {/* Sold badge top-left */}
-        {listing.status === 'sold' && (
-          <div className="absolute top-3 left-3">
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full shadow-sm bg-red-600 text-white">
-              Sold
-            </span>
-          </div>
-        )}
+        </div>
 
         {/* Save / Heart */}
         <button

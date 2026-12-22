@@ -115,3 +115,34 @@
   .no-scrollbar   { -ms-overflow-style: none; scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+@keyframes qkit-snowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--flake-opacity, 0.75);
+  }
+  85% {
+    opacity: var(--flake-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 18px), 108vh, 0);
+    opacity: 0;
+  }
+}
+
+.qkit-snowflake {
+  animation-name: qkit-snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qkit-snowflake {
+    animation: none;
+    display: none;
+  }
+}

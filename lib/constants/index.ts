@@ -104,3 +104,6 @@ export const MAX_FREE_LISTINGS = 3;
 export const MAX_IMAGES_PER_LISTING = 20;
 export const MAX_IMAGE_SIZE_MB = 5;
 export const LISTING_EXPIRY_DAYS = 90;
+
+/** Seasonal theme flag — set to false after Christmas to disable all festive accents. */
+export const CHRISTMAS_THEME = true;

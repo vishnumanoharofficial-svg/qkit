@@ -8,9 +8,11 @@ import PropertyCard from '@/components/property/PropertyCard';
 import {
   Search, MapPin, Home, Building2, Trees, Landmark, Store, Grid3x3,
   ChevronDown, ShieldCheck, Users, Tag, ChevronLeft, ChevronRight,
-  ArrowRight, Phone, MessageCircle, Plus,
+  ArrowRight, Phone, MessageCircle, Plus, Sparkles,
 } from 'lucide-react';
 import { cn, formatIndianPrice } from '@/lib/utils';
+import { CHRISTMAS_THEME } from '@/lib/constants';
+import { SnowflakeOverlay } from '@/components/christmas/ChristmasAccents';
 import type { PropertyListing } from '@/lib/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -535,8 +537,18 @@ function HowItWorks() {
 
 function CTABanner() {
   return (
-    <section className="py-14 bg-brand-600">
-      <div className="container-qkit text-center">
+    <section className="relative py-14 bg-brand-600 overflow-hidden">
+      {CHRISTMAS_THEME && (
+        <div
+          className="absolute inset-0 pointer-events-none opacity-20"
+          style={{
+            backgroundImage:
+              'radial-gradient(circle at 18% 25%, #ffffff 1.5px, transparent 1.5px), radial-gradient(circle at 82% 70%, #fde68a 2px, transparent 2px), radial-gradient(circle at 65% 20%, #ffffff 1px, transparent 1px), radial-gradient(circle at 30% 80%, #ffffff 1.5px, transparent 1.5px)',
+          }}
+          aria-hidden="true"
+        />
+      )}
+      <div className="relative container-qkit text-center">
         <h2 className="font-heading font-bold text-3xl sm:text-4xl text-white mb-3">
           Want to Sell or Rent Your Property?
         </h2>
@@ -583,6 +595,7 @@ export default function HomePage() {
   return (
     <>
       <Header />
+      {CHRISTMAS_THEME && <SnowflakeOverlay />}
 
       <main>
         {/* ── HERO ──────────────────────────────────────────── */}
@@ -601,8 +614,13 @@ export default function HomePage() {
           <div className="relative container-qkit py-16 md:py-24">
             <div className="max-w-2xl">
               {/* Eyebrow */}
-              <p className="text-brand-300 text-sm sm:text-base font-semibold uppercase tracking-[0.2em] mb-3">
-                Find Your Perfect Property in
+              <p className="text-brand-300 text-sm sm:text-base font-semibold uppercase tracking-[0.2em] mb-3 flex items-center gap-2 flex-wrap">
+                {CHRISTMAS_THEME && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/20 px-2.5 py-0.5 text-[11px] tracking-wider text-amber-200 normal-case">
+                    <Sparkles className="w-3 h-3 text-amber-300" /> Season&apos;s Greetings
+                  </span>
+                )}
+                <span>Find Your Perfect Property in</span>
               </p>
 
               {/* Headline */}

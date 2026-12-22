@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Mail, Phone, MapPin } from 'lucide-react';
+import { Mail, Phone, MapPin, Sparkles } from 'lucide-react';
+import { CHRISTMAS_THEME } from '@/lib/constants';
 
 const FOOTER_LINKS = {
   'Buy Property': [
@@ -121,6 +122,15 @@ export default function Footer() {
 
       {/* Bottom bar */}
       <div className="border-t border-slate-800">
+        {CHRISTMAS_THEME && (
+          <div className="border-b border-slate-800/80 bg-slate-900/60">
+            <div className="container-qkit py-2.5 flex items-center justify-center gap-2 text-xs text-slate-300 text-center">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+              <span>Season&apos;s Greetings from qkit — Wishing Kottayam a Merry Christmas &amp; Happy New Year</span>
+              <Sparkles className="w-3.5 h-3.5 text-red-400 flex-shrink-0 hidden sm:inline" />
+            </div>
+          </div>
+        )}
         <div className="container-qkit py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>© {year} qkit Real Estate. All rights reserved. Phase 1 — Kottayam District, Kerala.</p>
           <div className="flex items-center gap-4">

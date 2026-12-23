@@ -100,9 +100,9 @@ export default function Header() {
           <div className="flex items-center h-16 gap-4">
 
             {/* Logo */}
-            <Link href="/" className="relative flex items-center flex-shrink-0 group">
+            <Link href="/" className="relative inline-flex items-center flex-shrink-0 group">
               {CHRISTMAS_THEME && (
-                <SantaHatIcon className="absolute -top-2 -left-1.5 w-5 h-5 -rotate-12 z-10" />
+                <SantaHatIcon className="absolute -top-[9px] left-[66%] w-[22px] h-[20px] rotate-[4deg] z-10" />
               )}
               <Image
                 src="/logo.png"

@@ -6,6 +6,8 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
 import DemoListingsSection from '@/components/demo/DemoListingsSection';
+import DemoPropertyCard from '@/components/demo/DemoPropertyCard';
+import DemoSoldOutToast from '@/components/demo/DemoSoldOutToast';
 import {
   Search, MapPin, Home, Building2, Trees, Landmark, Store, Grid3x3,
   ChevronDown, ShieldCheck, Users, Tag, ChevronLeft, ChevronRight,
@@ -15,6 +17,7 @@ import { cn, formatIndianPrice } from '@/lib/utils';
 import { CHRISTMAS_THEME } from '@/lib/constants';
 import { SnowflakeOverlay } from '@/components/christmas/ChristmasAccents';
 import type { PropertyListing } from '@/lib/types';
+import type { DemoListing } from '@/lib/demo/demo-types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -217,10 +220,42 @@ function CategoryIcons() {
   );
 }
 
-// ─── Featured Properties Carousel ────────────────────────────────────────────
+// ─── Featured / Recent Properties Carousel ───────────────────────────────────
 
-function FeaturedProperties({ listings }: { listings: PropertyListing[] }) {
+type MixedRecentCard =
+  | { kind: 'active'; item: PropertyListing }
+  | { kind: 'demo'; item: DemoListing };
+
+/**
+ * Naturally interleave active listings with selected Sold Out sample cards,
+ * keeping active listings leading the row.
+ */
+function interleaveRecentCards(active: PropertyListing[], soldOutSamples: DemoListing[]): MixedRecentCard[] {
+  const result: MixedRecentCard[] = [];
+  let ai = 0;
+  let di = 0;
+
+  while (ai < active.length || di < soldOutSamples.length) {
+    // Place 2 active cards when available, then 1 Sold Out sample card
+    for (let step = 0; step < 2 && ai < active.length; step++) {
+      result.push({ kind: 'active', item: active[ai++] });
+    }
+    if (di < soldOutSamples.length) {
+      result.push({ kind: 'demo', item: soldOutSamples[di++] });
+    }
+  }
+  return result;
+}
+
+function FeaturedProperties({
+  listings,
+  demoListings,
+}: {
+  listings: PropertyListing[];
+  demoListings: DemoListing[];
+}) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [selectedDemo, setSelectedDemo] = useState<DemoListing | null>(null);
 
   function scroll(dir: 'left' | 'right') {
     const el = scrollRef.current;
@@ -228,7 +263,8 @@ function FeaturedProperties({ listings }: { listings: PropertyListing[] }) {
     el.scrollBy({ left: dir === 'left' ? -300 : 300, behavior: 'smooth' });
   }
 
-  if (listings.length === 0) return null;
+  const mixedCards = interleaveRecentCards(listings, demoListings);
+  if (mixedCards.length === 0) return null;
 
   return (
     <section className="py-12 bg-white">
@@ -236,7 +272,7 @@ function FeaturedProperties({ listings }: { listings: PropertyListing[] }) {
         <div className="flex items-end justify-between mb-6">
           <div>
             <h2 className="section-heading">Featured Properties</h2>
-            <p className="section-sub">Handpicked properties in Kottayam</p>
+            <p className="section-sub">Handpicked recent &amp; closed properties in Kottayam</p>
           </div>
           <Link href="/properties" className="flex items-center gap-1 text-brand-600 hover:text-brand-700 text-sm font-semibold transition-colors whitespace-nowrap">
             View All Properties <ArrowRight className="w-4 h-4" />
@@ -252,9 +288,16 @@ function FeaturedProperties({ listings }: { listings: PropertyListing[] }) {
 
           <div ref={scrollRef}
             className="flex gap-5 overflow-x-auto no-scrollbar pb-2 scroll-smooth">
-            {listings.map(l => (
-              <div key={l.id} className="flex-shrink-0 w-72 sm:w-80">
-                <PropertyCard listing={l} />
+            {mixedCards.map(entry => (
+              <div
+                key={entry.kind === 'active' ? entry.item.id : `mixed-${entry.item.id}`}
+                className="flex-shrink-0 w-72 sm:w-80 flex"
+              >
+                {entry.kind === 'active' ? (
+                  <PropertyCard listing={entry.item} className="w-full" />
+                ) : (
+                  <DemoPropertyCard listing={entry.item} onSelect={setSelectedDemo} />
+                )}
               </div>
             ))}
           </div>
@@ -266,6 +309,8 @@ function FeaturedProperties({ listings }: { listings: PropertyListing[] }) {
           </button>
         </div>
       </div>
+
+      <DemoSoldOutToast listing={selectedDemo} onDismiss={() => setSelectedDemo(null)} />
     </section>
   );
 }
@@ -575,15 +620,26 @@ function CTABanner() {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function HomePage() {
-  const [listings, setListings] = useState<PropertyListing[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [user, setUser]         = useState<{ name?: string } | null>(null);
+  const [listings, setListings]         = useState<PropertyListing[]>([]);
+  const [recentSoldOut, setRecentSoldOut] = useState<DemoListing[]>([]);
+  const [loading, setLoading]           = useState(true);
+  const [user, setUser]                 = useState<{ name?: string } | null>(null);
 
   useEffect(() => {
-    fetch('/api/properties?status=published&limit=10&sort=newest')
-      .then(r => r.json())
-      .then(res => setListings(res.data ?? []))
-      .catch(() => setListings([]))
+    Promise.all([
+      fetch('/api/properties?status=published&limit=10&sort=newest')
+        .then(r => r.json())
+        .then(res => (res.data ?? []) as PropertyListing[])
+        .catch(() => [] as PropertyListing[]),
+      fetch('/api/demo-listings?limit=8&diverse=true')
+        .then(r => r.json())
+        .then(res => (res.data ?? []) as DemoListing[])
+        .catch(() => [] as DemoListing[]),
+    ])
+      .then(([activeData, demoData]) => {
+        setListings(activeData);
+        setRecentSoldOut(demoData);
+      })
       .finally(() => setLoading(false));
 
     // Check session for logged-in user
@@ -692,7 +748,7 @@ export default function HomePage() {
             </div>
           </section>
         ) : (
-          <FeaturedProperties listings={listings} />
+          <FeaturedProperties listings={listings} demoListings={recentSoldOut} />
         )}
 
         {/* ── EXPLORE BY LOCATION ────────────────────────────── */}

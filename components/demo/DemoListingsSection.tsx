@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import DemoPropertyCard from './DemoPropertyCard';
-import { DEMO_SOLD_OUT_MESSAGE, type DemoListing, type DemoTransactionType } from '@/lib/demo/demo-types';
+import DemoSoldOutToast from './DemoSoldOutToast';
+import type { DemoListing, DemoTransactionType } from '@/lib/demo/demo-types';
 
 interface DemoListingsSectionProps {
   title?: string;
@@ -69,13 +70,6 @@ export default function DemoListingsSection({
       })
       .finally(() => setLoading(false));
   }, [filterType, filterCategory, categoriesKey, maxItems, diverse]);
-
-  // Auto-dismiss the small SOLD OUT notice after 5 seconds
-  useEffect(() => {
-    if (!selected) return;
-    const t = setTimeout(() => setSelected(null), 5000);
-    return () => clearTimeout(t);
-  }, [selected]);
 
   if (!loading && items.length === 0) return null;
 
@@ -182,31 +176,7 @@ export default function DemoListingsSection({
       </div>
 
       {/* Small message toast shown when any demo card is clicked */}
-      {selected && (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[300] w-[calc(100%-2rem)] max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-white/15 px-4 py-3.5 flex items-start gap-3 animate-slide-down"
-        >
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-red-600 text-[10px] font-extrabold tracking-wider uppercase flex-shrink-0 mt-0.5">
-            SOLD OUT
-          </span>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold leading-snug">{DEMO_SOLD_OUT_MESSAGE}</p>
-            <p className="text-[11px] text-slate-400 mt-1 truncate">
-              Sample listing · {selected.town_panchayat}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSelected(null)}
-            aria-label="Dismiss message"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors flex-shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      <DemoSoldOutToast listing={selected} onDismiss={() => setSelected(null)} />
     </section>
   );
 }

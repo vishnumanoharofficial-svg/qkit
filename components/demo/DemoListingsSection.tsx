@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { X, ChevronLeft, ChevronRight, Info, ArrowRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import DemoPropertyCard from './DemoPropertyCard';
 import { DEMO_SOLD_OUT_MESSAGE, type DemoListing, type DemoTransactionType } from '@/lib/demo/demo-types';
 
@@ -26,8 +26,8 @@ interface DemoListingsSectionProps {
  * Keeps genuine listings, filters, search, pagination, and admin panel completely untouched.
  */
 export default function DemoListingsSection({
-  title = 'Recently Sold Properties (Demo Showcase)',
-  subtitle = 'Sample closed listings demonstrating property variety across Kottayam',
+  title = 'Sample Property Showcase',
+  subtitle = 'Sample closed listings illustrating property variety across Kottayam',
   filterType,
   filterCategory,
   filterCategories,
@@ -92,14 +92,10 @@ export default function DemoListingsSection({
         {/* Header */}
         <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider mb-2">
-              <Info className="w-3 h-3" />
-              DEMO Data · Separate from Live Customer Listings
-            </div>
             <h2 className="section-heading">{title}</h2>
             <p className="section-sub">
               {subtitle}
-              {!loading && total > 0 ? ` · ${total} demo cards` : ''}
+              {!loading && total > 0 ? ` · ${total} sample listings` : ''}
             </p>
           </div>
 
@@ -108,7 +104,7 @@ export default function DemoListingsSection({
               href={viewAllHref}
               className="flex items-center gap-1 text-brand-600 hover:text-brand-700 text-sm font-semibold transition-colors whitespace-nowrap"
             >
-              View All Demo Showcase <ArrowRight className="w-4 h-4" />
+              View All Showcase <ArrowRight className="w-4 h-4" />
             </Link>
           )}
         </div>
@@ -177,7 +173,7 @@ export default function DemoListingsSection({
                   onClick={() => setVisible(items.length)}
                   className="btn-outline btn-md"
                 >
-                  Show All {items.length} Demo Cards
+                  Show All {items.length} Listings
                 </button>
               </div>
             )}
@@ -198,7 +194,7 @@ export default function DemoListingsSection({
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold leading-snug">{DEMO_SOLD_OUT_MESSAGE}</p>
             <p className="text-[11px] text-slate-400 mt-1 truncate">
-              {selected.demo_id} · {selected.town_panchayat} (Demo Listing)
+              Sample listing · {selected.town_panchayat}
             </p>
           </div>
           <button

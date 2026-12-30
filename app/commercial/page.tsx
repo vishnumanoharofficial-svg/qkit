@@ -34,7 +34,7 @@ export default function CommercialPage() {
           )}
         </div>
         <DemoListingsSection
-          title="Sold Out Commercial Showcase"
+          title="Sample Commercial Showcase"
           subtitle="Sample closed offices, buildings, shops, warehouses & commercial plots"
           filterCategories={['commercial', 'office-spaces', 'shops', 'warehouses', 'commercial-plots']}
           initialCount={16}

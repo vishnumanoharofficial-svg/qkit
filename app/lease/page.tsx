@@ -67,7 +67,7 @@ export default async function LeasePage() {
           )}
         </div>
         <DemoListingsSection
-          title="Leased Out Showcase"
+          title="Sample Lease Showcase"
           subtitle="Sample closed commercial lease listings in Kottayam"
           filterType="lease"
           initialCount={12}

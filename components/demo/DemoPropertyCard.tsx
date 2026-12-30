@@ -34,7 +34,7 @@ export default function DemoPropertyCard({
     <button
       type="button"
       onClick={() => onSelect(listing)}
-      aria-label={`${listing.title} — SOLD OUT demo listing`}
+      aria-label={`${listing.title} — SOLD OUT sample listing`}
       className={cn(
         'text-left w-full bg-white rounded-2xl overflow-hidden shadow-card border border-slate-100',
         'hover:shadow-card-hover transition-all duration-300 hover:-translate-y-0.5 flex flex-col cursor-pointer',
@@ -80,13 +80,6 @@ export default function DemoPropertyCard({
               SOLD OUT
             </span>
           </div>
-        </div>
-
-        {/* Top-right non-interactive DEMO label (replaces Save/Heart button) */}
-        <div className="absolute top-3 right-3 pointer-events-none">
-          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-900/75 text-amber-200 border border-white/25 backdrop-blur-sm">
-            DEMO
-          </span>
         </div>
 
         {/* Bottom-right category tag */}
@@ -145,9 +138,9 @@ export default function DemoPropertyCard({
           Sold Out
         </div>
 
-        {/* Footer cue */}
+        {/* Footer status label — indicates sample closed showcase, not a genuine customer sale */}
         <span className="text-center text-xs text-slate-400 font-medium py-1">
-          No longer available
+          Sample listing · Closed
         </span>
       </div>
     </button>

@@ -606,7 +606,7 @@ function PropertiesPageInner() {
         )}
         {/* ── Isolated DEMO Showcase (separate from genuine customer listings) ── */}
         <DemoListingsSection
-          title="Sold Out Property Showcase"
+          title="Sample Property Showcase"
           subtitle="Sample closed properties across Kottayam locations and categories"
           initialCount={24}
           maxItems={100}

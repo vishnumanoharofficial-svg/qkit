@@ -752,10 +752,10 @@ export default function HomePage() {
           bg="bg-slate-50"
         />
 
-        {/* ── RECENTLY SOLD DEMO SHOWCASE ────────────────────── */}
+        {/* ── SAMPLE PROPERTY SHOWCASE ─────────────────────── */}
         <DemoListingsSection
-          title="Recently Sold Showcase"
-          subtitle="Sample sold-out listings showing property variety across Kottayam"
+          title="Sample Property Showcase"
+          subtitle="Sample closed listings illustrating property variety across Kottayam"
           variant="carousel"
           maxItems={16}
           diverse

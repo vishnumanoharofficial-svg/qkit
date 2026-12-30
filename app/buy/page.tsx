@@ -67,8 +67,8 @@ export default async function BuyPage() {
           )}
         </div>
         <DemoListingsSection
-          title="Sold Out Sale Properties"
-          subtitle="Sample sold-out plots, houses, apartments & commercial spaces for sale"
+          title="Sample Sale Showcase"
+          subtitle="Sample closed plots, houses, apartments & commercial spaces"
           filterType="sale"
           initialCount={16}
           maxItems={100}

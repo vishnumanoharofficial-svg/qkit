@@ -67,7 +67,7 @@ export default async function RentPage() {
           )}
         </div>
         <DemoListingsSection
-          title="Rented Out Showcase"
+          title="Sample Rental Showcase"
           subtitle="Sample closed houses, apartments, offices & commercial rentals"
           filterType="rent"
           initialCount={16}

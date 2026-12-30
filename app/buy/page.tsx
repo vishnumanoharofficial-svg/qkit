@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 import Link from 'next/link';
 import type { PropertyListing } from '@/lib/types';
 
@@ -65,6 +66,15 @@ export default async function BuyPage() {
             </div>
           )}
         </div>
+        <DemoListingsSection
+          title="Sold Out Sale Properties"
+          subtitle="Sample sold-out plots, houses, apartments & commercial spaces for sale"
+          filterType="sale"
+          initialCount={16}
+          maxItems={100}
+          diverse
+          bg="bg-slate-50"
+        />
       </main>
       <Footer />
     </>

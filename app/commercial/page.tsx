@@ -3,6 +3,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { MOCK_LISTINGS } from '@/lib/mock-data';
 import PropertyCard from '@/components/property/PropertyCard';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 
 export const metadata: Metadata = {
   title: 'Commercial Properties in India | qkit',
@@ -32,6 +33,14 @@ export default function CommercialPage() {
             </div>
           )}
         </div>
+        <DemoListingsSection
+          title="Sold Out Commercial Showcase"
+          subtitle="Sample closed offices, buildings, shops, warehouses & commercial plots"
+          filterCategories={['commercial', 'office-spaces', 'shops', 'warehouses', 'commercial-plots']}
+          initialCount={16}
+          maxItems={100}
+          bg="bg-slate-50"
+        />
       </main>
       <Footer />
     </>

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 import Link from 'next/link';
 import type { PropertyListing } from '@/lib/types';
 
@@ -65,6 +66,14 @@ export default async function LeasePage() {
             </div>
           )}
         </div>
+        <DemoListingsSection
+          title="Leased Out Showcase"
+          subtitle="Sample closed commercial lease listings in Kottayam"
+          filterType="lease"
+          initialCount={12}
+          maxItems={100}
+          bg="bg-slate-50"
+        />
       </main>
       <Footer />
     </>

@@ -7,6 +7,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
 import PropertyCardSkeleton from '@/components/property/PropertyCardSkeleton';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 import { cn } from '@/lib/utils';
 import { PROPERTY_CATEGORIES, TRANSACTION_TYPES } from '@/lib/constants';
 import {
@@ -603,6 +604,15 @@ function PropertiesPageInner() {
             </div>
           </div>
         )}
+        {/* ── Isolated DEMO Showcase (separate from genuine customer listings) ── */}
+        <DemoListingsSection
+          title="Sold Out Property Showcase"
+          subtitle="Sample closed properties across Kottayam locations and categories"
+          initialCount={24}
+          maxItems={100}
+          diverse
+          bg="bg-slate-50"
+        />
       </main>
       <Footer />
     </>

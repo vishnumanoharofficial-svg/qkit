@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 import Link from 'next/link';
 import type { PropertyListing } from '@/lib/types';
 
@@ -65,6 +66,15 @@ export default async function RentPage() {
             </div>
           )}
         </div>
+        <DemoListingsSection
+          title="Rented Out Showcase"
+          subtitle="Sample closed houses, apartments, offices & commercial rentals"
+          filterType="rent"
+          initialCount={16}
+          maxItems={100}
+          diverse
+          bg="bg-slate-50"
+        />
       </main>
       <Footer />
     </>

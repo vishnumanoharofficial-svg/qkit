@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
+import DemoListingsSection from '@/components/demo/DemoListingsSection';
 import {
   Search, MapPin, Home, Building2, Trees, Landmark, Store, Grid3x3,
   ChevronDown, ShieldCheck, Users, Tag, ChevronLeft, ChevronRight,
@@ -749,6 +750,17 @@ export default function HomePage() {
           apiUrl="/api/properties?status=published&type=sale&limit=10&sort=newest"
           viewAllHref="/properties?type=sale"
           bg="bg-slate-50"
+        />
+
+        {/* ── RECENTLY SOLD DEMO SHOWCASE ────────────────────── */}
+        <DemoListingsSection
+          title="Recently Sold Showcase"
+          subtitle="Sample sold-out listings showing property variety across Kottayam"
+          variant="carousel"
+          maxItems={16}
+          diverse
+          bg="bg-white"
+          viewAllHref="/properties#demo-showcase"
         />
 
         {/* ── HOW IT WORKS ───────────────────────────────────── */}

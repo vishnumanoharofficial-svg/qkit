@@ -142,7 +142,7 @@ export default function DemoPropertyCard({
         {/* Disabled non-transactional status bar (no call / WhatsApp / save) */}
         <div className="flex items-center justify-center gap-1.5 py-2 mb-2 rounded-xl bg-red-50 border border-red-100 text-red-700 text-xs font-semibold">
           <Ban className="w-3.5 h-3.5 flex-shrink-0" />
-          Sold Out · Demo Listing
+          Sold Out
         </div>
 
         {/* Footer cue */}

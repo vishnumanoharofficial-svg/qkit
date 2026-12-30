@@ -13,6 +13,12 @@ import {
 import { cn } from '@/lib/utils';
 import { PROPERTY_CATEGORIES, POST_TRANSACTION_TYPES, AREA_UNITS, SELLER_TYPES } from '@/lib/constants';
 import {
+  MAX_PROPERTY_IMAGE_BYTES,
+  MAX_PROPERTY_IMAGE_SIZE_MB,
+  validateImageFileClient,
+  uploadPropertyImageClient,
+} from '@/lib/media/image-upload';
+import {
   TALUKS,
   MUNICIPALITIES,
   BLOCKS_AND_PANCHAYATS,
@@ -72,16 +78,69 @@ export default function PostPropertyPage() {
   const [errors, setErrors]   = useState<Partial<FormData>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted]   = useState(false);
+  const [publishedSlug, setPublishedSlug] = useState<string>('');
   const [uploadProgress, setUploadProgress] = useState<string>('');
+  const [imageError, setImageError] = useState<string>('');
+  const [submitError, setSubmitError] = useState<string>('');
+
+  function addValidatedFiles(incoming: File[]) {
+    if (!incoming.length) return;
+    setImageError('');
+    setSubmitError('');
+
+    const valid: File[] = [];
+    const invalidMessages: string[] = [];
+
+    for (const f of incoming) {
+      const check = validateImageFileClient(f);
+      if (check.ok) {
+        valid.push(f);
+      } else {
+        invalidMessages.push(check.error);
+      }
+    }
+
+    if (valid.length > 0) {
+      const remaining = Math.max(0, 20 - images.length);
+      if (remaining <= 0) {
+        invalidMessages.push('Maximum 20 photos allowed per listing.');
+      } else {
+        const accepted = valid.slice(0, remaining);
+        if (valid.length > remaining) {
+          invalidMessages.push(`Only ${remaining} more photo(s) could be added (max 20 total).`);
+        }
+        setImages(prev => [...prev, ...accepted]);
+        const urls = accepted.map(f => URL.createObjectURL(f));
+        setPreviews(prev => [...prev, ...urls]);
+      }
+    }
+
+    if (invalidMessages.length > 0) {
+      setImageError(invalidMessages.join(' '));
+    }
+  }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    accept: { 'image/*': [] },
+    accept: {
+      'image/jpeg': ['.jpg', '.jpeg'],
+      'image/png': ['.png'],
+      'image/webp': ['.webp'],
+    },
     maxFiles: 20,
-    maxSize: 5 * 1024 * 1024,
-    onDrop: (accepted) => {
-      setImages(prev => [...prev, ...accepted].slice(0,20));
-      const urls = accepted.map(f => URL.createObjectURL(f));
-      setPreviews(prev => [...prev, ...urls].slice(0,20));
+    maxSize: MAX_PROPERTY_IMAGE_BYTES,
+    onDrop: (accepted, rejections) => {
+      const rejectionMsgs = rejections.map(r => {
+        const tooBig = r.errors.some(e => e.code === 'file-too-large');
+        if (tooBig) {
+          const sizeMb = (r.file.size / (1024 * 1024)).toFixed(1);
+          return `"${r.file.name}" is ${sizeMb} MB (max ${MAX_PROPERTY_IMAGE_SIZE_MB} MB).`;
+        }
+        return `"${r.file.name}" is not supported. Please upload JPG, PNG, or WebP images.`;
+      });
+      addValidatedFiles(accepted);
+      if (rejectionMsgs.length > 0) {
+        setImageError(prev => [prev, ...rejectionMsgs].filter(Boolean).join(' '));
+      }
     },
   });
 
@@ -127,26 +186,33 @@ export default function PostPropertyPage() {
     e.preventDefault();
     if (images.length === 0 && !confirm('Continue without photos? Listings with photos get 5x more enquiries.')) return;
     setSubmitting(true);
+    setSubmitError('');
+    setImageError('');
     try {
-      // Step 1: Upload images to Supabase storage
+      // Step 1: Upload all images to Supabase storage — NEVER silently skip failures
       const uploadedUrls: string[] = [];
       if (images.length > 0) {
+        const failed: string[] = [];
         setUploadProgress(`Uploading photos… 0 / ${images.length}`);
         for (let i = 0; i < images.length; i++) {
-          const fd = new FormData();
-          fd.append('file', images[i]);
+          const file = images[i];
+          setUploadProgress(`Uploading photo ${i + 1} / ${images.length}…`);
           try {
-            const upRes = await fetch('/api/upload-image', { method: 'POST', body: fd });
-            const upData = await upRes.json() as { url?: string; error?: string };
-            if (upRes.ok && upData.url) {
-              uploadedUrls.push(upData.url);
-            }
-          } catch {
-            // Skip failed individual image — don't block the whole submission
+            const url = await uploadPropertyImageClient(file);
+            uploadedUrls.push(url);
+          } catch (err) {
+            const reason = err instanceof Error ? err.message : 'Upload failed';
+            failed.push(`"${file.name}": ${reason}`);
           }
-          setUploadProgress(`Uploading photos… ${i + 1} / ${images.length}`);
         }
         setUploadProgress('');
+
+        if (failed.length > 0) {
+          const msg = `Could not upload ${failed.length} photo${failed.length > 1 ? 's' : ''}: ${failed.join(' | ')}. Your listing was NOT published — please remove or replace the failed photo(s) and try again.`;
+          setImageError(msg);
+          setSubmitError(msg);
+          return;
+        }
       }
 
       // Step 2: Build attributes from dynamic fields
@@ -158,7 +224,7 @@ export default function PostPropertyPage() {
       if (form.furnishing)   attributes.furnishing   = form.furnishing;
       if (form.parking)      attributes.parking      = form.parking;
 
-      // Step 3: Submit listing with uploaded image URLs
+      // Step 3: Submit listing with verified uploaded image URLs
       const res = await fetch('/api/properties', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -187,9 +253,11 @@ export default function PostPropertyPage() {
       const data = await res.json() as { error?: string; listing_id?: string; slug?: string; published?: boolean };
       if (!res.ok) throw new globalThis.Error(data.error ?? 'Submission failed');
 
+      setPublishedSlug(data.slug ?? '');
       setSubmitted(true);
     } catch (err: unknown) {
-      alert(err instanceof globalThis.Error ? err.message : 'Something went wrong. Please try again.');
+      const msg = err instanceof globalThis.Error ? err.message : 'Something went wrong. Please try again.';
+      setSubmitError(msg);
     } finally {
       setSubmitting(false);
       setUploadProgress('');
@@ -197,8 +265,14 @@ export default function PostPropertyPage() {
   }
 
   function removeImage(idx: number) {
-    setImages(p => p.filter((_,i) => i !== idx));
-    setPreviews(p => p.filter((_,i) => i !== idx));
+    setPreviews(p => {
+      const url = p[idx];
+      if (url) URL.revokeObjectURL(url);
+      return p.filter((_, i) => i !== idx);
+    });
+    setImages(p => p.filter((_, i) => i !== idx));
+    setImageError('');
+    setSubmitError('');
   }
 
   const showFields = CATEGORY_GROUPS[form.category_slug] ?? [];
@@ -214,9 +288,16 @@ export default function PostPropertyPage() {
             </div>
             <h2 className="font-heading font-bold text-2xl text-slate-900 mb-3">Your Listing is Live! 🎉</h2>
             <p className="text-slate-500 text-sm mb-6">Your property has been published and is now visible to buyers on qkit. You can manage it from your dashboard.</p>
-            <div className="flex gap-3">
-              <Link href="/dashboard/listings" className="flex-1 btn-secondary btn-md">My Listings</Link>
-              <Link href="/post-property" className="flex-1 btn-primary btn-md"><Plus className="w-4 h-4" />Post Another</Link>
+            <div className="flex gap-3 flex-wrap">
+              {publishedSlug && (
+                <Link href={`/property/${publishedSlug}`} className="flex-1 btn-primary btn-md justify-center">
+                  <Eye className="w-4 h-4" /> View Live Ad
+                </Link>
+              )}
+              <Link href="/dashboard/listings" className="flex-1 btn-secondary btn-md justify-center">My Listings</Link>
+              <Link href="/post-property" onClick={() => window.location.reload()} className="w-full btn-outline btn-md justify-center">
+                <Plus className="w-4 h-4" /> Post Another
+              </Link>
             </div>
           </div>
         </main>
@@ -518,28 +599,46 @@ export default function PostPropertyPage() {
                     <p className="font-medium text-slate-600 text-sm">
                       {isDragActive ? 'Drop photos here…' : 'Click to upload or drag & drop'}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP — max 5 MB each · Up to 20 photos</p>
+                    <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP — max {MAX_PROPERTY_IMAGE_SIZE_MB} MB each · Up to 20 photos</p>
                   </div>
+
+                  {imageError && (
+                    <div className="mt-3 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-red-700 text-xs sm:text-sm">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <span>{imageError}</span>
+                    </div>
+                  )}
 
                   {previews.length > 0 && (
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-4">
                       {previews.map((src, i) => (
-                        <div key={i} className="relative aspect-square rounded-xl overflow-hidden group">
+                        <div key={`${src}-${i}`} className="relative aspect-square rounded-xl overflow-hidden group border border-slate-200">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={src} alt={`Upload ${i+1}`} className="w-full h-full object-cover" />
                           {i===0 && <span className="absolute top-1 left-1 bg-brand-600 text-white text-xs rounded-md px-1.5 py-0.5 font-medium">Cover</span>}
                           <button type="button" onClick={() => removeImage(i)}
-                            className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                            <X className="w-3 h-3" />
+                            aria-label={`Remove photo ${i + 1}`}
+                            className="absolute top-1 right-1 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-sm hover:bg-red-600 transition-colors">
+                            <X className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       ))}
-                      <label className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center cursor-pointer hover:border-brand-300 transition-colors">
-                        <Plus className="w-5 h-5 text-slate-400" />
-                        <span className="text-xs text-slate-400 mt-1">Add more</span>
-                        <input type="file" accept="image/*" multiple className="hidden"
-                          onChange={e => { if (e.target.files) { const files = Array.from(e.target.files); setImages(p=>[...p,...files].slice(0,20)); const urls=files.map(f=>URL.createObjectURL(f)); setPreviews(p=>[...p,...urls].slice(0,20)); } }} />
-                      </label>
+                      {previews.length < 20 && (
+                        <label className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center cursor-pointer hover:border-brand-300 transition-colors">
+                          <Plus className="w-5 h-5 text-slate-400" />
+                          <span className="text-xs text-slate-400 mt-1">Add more</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                            multiple
+                            className="hidden"
+                            onChange={e => {
+                              if (e.target.files) addValidatedFiles(Array.from(e.target.files));
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      )}
                     </div>
                   )}
                 </div>
@@ -571,6 +670,14 @@ export default function PostPropertyPage() {
                     I will not post false or misleading information.
                   </span>
                 </label>
+
+                {/* Submission error banner */}
+                {submitError && (
+                  <div className="flex items-start gap-2.5 text-sm text-red-700 mb-4 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
 
                 {/* Upload progress indicator */}
                 {uploadProgress && (

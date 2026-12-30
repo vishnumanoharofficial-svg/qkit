@@ -16,6 +16,11 @@ import {
   SELLER_TYPES, FURNISHING_TYPES,
 } from '@/lib/constants';
 import {
+  MAX_PROPERTY_IMAGE_SIZE_MB,
+  validateImageFileClient,
+  uploadPropertyImageClient,
+} from '@/lib/media/image-upload';
+import {
   TALUKS,
   MUNICIPALITIES,
   BLOCKS_AND_PANCHAYATS,
@@ -204,31 +209,30 @@ export default function SellerEditListingPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  // Upload helper using user session endpoint /api/upload-image
+  // Upload helper using direct signed upload (up to 10 MB) + compression fallback
   const uploadFile = useCallback(async (file: File): Promise<string> => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch('/api/upload-image', { method: 'POST', body: fd });
-    const data = await res.json() as { url?: string; error?: string };
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || 'Upload failed');
-    }
-    return data.url;
+    return uploadPropertyImageClient(file);
   }, []);
 
   const handleFiles = useCallback(async (fileList: FileList | File[]) => {
-    const valid = Array.from(fileList).filter(
-      f => ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 10 * 1024 * 1024
-    );
-    if (!valid.length) {
-      setErrorMsg('Please choose valid JPG, PNG, or WebP images (max 10 MB each).');
-      return;
+    const valid: File[] = [];
+    const invalidMsgs: string[] = [];
+
+    for (const f of Array.from(fileList)) {
+      const check = validateImageFileClient(f);
+      if (check.ok) valid.push(f);
+      else invalidMsgs.push(check.error);
     }
+
+    if (invalidMsgs.length > 0) {
+      setErrorMsg(invalidMsgs.join(' '));
+    }
+    if (!valid.length) return;
 
     const availableSlots = Math.max(0, 20 - images.length);
     const batch = valid.slice(0, availableSlots);
     if (!batch.length) {
-      setErrorMsg('Maximum 20 photos allowed per listing.');
+      setErrorMsg(`Maximum 20 photos allowed per listing (max ${MAX_PROPERTY_IMAGE_SIZE_MB} MB each).`);
       return;
     }
 
@@ -253,6 +257,7 @@ export default function SellerEditListingPage() {
         ));
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Upload failed';
+        setErrorMsg(`Failed to upload "${batch[i].name}": ${msg}`);
         setImages(prev => prev.map(img =>
           img.preview === placeholders[i].preview
             ? { ...img, uploading: false, error: msg }
@@ -625,7 +630,7 @@ export default function SellerEditListingPage() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                   multiple
                   className="hidden"
                   onChange={e => {

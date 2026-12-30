@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabase
       .from('property_listings')
-      .select('*, media:property_media(url,is_primary)', { count: 'exact' });
+      .select('*, media:property_media(url,is_primary,sort_order)', { count: 'exact' });
 
     if (status)      query = query.eq('status', status);
     if (userIdParam) query = query.eq('user_id', userIdParam);
@@ -216,18 +216,45 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Insert media references
-    if (media_urls && Array.isArray(media_urls) && media_urls.length > 0) {
-      const mediaRows = media_urls.map((url: string, i: number) => ({
-        listing_id: listing.id, url, type: 'image', sort_order: i, is_primary: i === 0,
+    // Insert media references — fail loudly if media rows cannot be saved
+    if (media_urls !== undefined && !Array.isArray(media_urls)) {
+      return NextResponse.json({ error: 'Invalid media_urls format.' }, { status: 400 });
+    }
+
+    const cleanMediaUrls = Array.isArray(media_urls)
+      ? media_urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map(u => u.trim())
+      : [];
+
+    if (cleanMediaUrls.length > 0) {
+      const mediaRows = cleanMediaUrls.map((url, i) => ({
+        listing_id: listing.id,
+        url,
+        type: 'image',
+        sort_order: i,
+        is_primary: i === 0,
       }));
       const { error: mediaErr } = await supabase
         .from('property_media')
         .insert(mediaRows);
-      if (mediaErr) console.warn('[POST /api/properties] Media insert warning:', mediaErr.message);
+      if (mediaErr) {
+        console.error('[POST /api/properties] Media insert failed:', mediaErr);
+        // Clean up orphan listing so the user can retry without creating duplicates
+        await supabase.from('property_attributes').delete().eq('listing_id', listing.id);
+        await supabase.from('property_listings').delete().eq('id', listing.id);
+        return NextResponse.json(
+          { error: `Failed to save uploaded photos: ${mediaErr.message}` },
+          { status: 500 }
+        );
+      }
     }
 
-    return NextResponse.json({ listing_id, slug, id: listing.id, published: autoPublish }, { status: 201 });
+    return NextResponse.json({
+      listing_id,
+      slug,
+      id: listing.id,
+      published: autoPublish,
+      media_count: cleanMediaUrls.length,
+    }, { status: 201 });
 
   } catch (err: unknown) {
     console.error('[POST /api/properties]', err);

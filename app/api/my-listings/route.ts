@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     // Also try direct seller_phone match (for listings posted via admin/older entries)
     let query = supabase
       .from('property_listings')
-      .select('*, media:property_media(url,is_primary)', { count: 'exact' })
+      .select('*, media:property_media(url,is_primary,sort_order)', { count: 'exact' })
       .order('created_at', { ascending: false })
       .limit(limit);
 

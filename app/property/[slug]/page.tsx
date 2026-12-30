@@ -10,6 +10,7 @@ import {
   Flag, Calendar, Eye, Loader2, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { formatIndianPrice, formatArea, timeAgo, buildWhatsAppUrl, formatPhoneDisplay, maskPhone } from '@/lib/utils';
+import { sortPropertyMedia } from '@/lib/media/image-upload';
 import type { PropertyListing } from '@/lib/types';
 
 type MediaItem = { url: string; is_primary?: boolean; type?: string; sort_order?: number };
@@ -108,7 +109,7 @@ export default function PropertyDetailPage() {
   }
 
   const { listing, similar } = data;
-  const images        = listing.media?.filter(m => m.url) ?? [];
+  const images        = sortPropertyMedia(listing.media?.filter(m => m.url) ?? []);
   const totalImages   = images.length;
   const activeImage   = images[activeIdx] ?? images[0];
   const priceDisplay  = formatIndianPrice(listing.price, listing.price_unit);

@@ -277,9 +277,20 @@ export async function PATCH(
     // Update media only if user added/removed/reordered images
     if (media_changed === true && Array.isArray(media_urls)) {
       const cleanUrls = media_urls
-        .filter((u): u is string => typeof u === 'string' && u.trim().length > 0);
+        .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()))
+        .map((u) => u.trim());
 
-      await supabase.from('property_media').delete().eq('listing_id', id);
+      // Keep backup of existing rows in case replacement fails
+      const { data: previousMedia } = await supabase
+        .from('property_media')
+        .select('url, type, sort_order, is_primary')
+        .eq('listing_id', id);
+
+      const { error: delMediaErr } = await supabase.from('property_media').delete().eq('listing_id', id);
+      if (delMediaErr) {
+        console.error('[PATCH /api/my-listings/[id]] Media delete failed:', delMediaErr);
+        return NextResponse.json({ error: `Failed to update photos: ${delMediaErr.message}` }, { status: 500 });
+      }
 
       if (cleanUrls.length > 0) {
         const mediaRows = cleanUrls.map((url, idx) => ({
@@ -292,7 +303,15 @@ export async function PATCH(
         const { error: mediaErr } = await supabase
           .from('property_media')
           .insert(mediaRows);
-        if (mediaErr) console.warn('[PATCH /api/my-listings/[id]] Media update warning:', mediaErr.message);
+        if (mediaErr) {
+          console.error('[PATCH /api/my-listings/[id]] Media insert failed:', mediaErr);
+          if (previousMedia && previousMedia.length > 0) {
+            await supabase.from('property_media').insert(
+              previousMedia.map((m) => ({ listing_id: id, ...m }))
+            );
+          }
+          return NextResponse.json({ error: `Failed to save updated photos: ${mediaErr.message}` }, { status: 500 });
+        }
       }
     }
 

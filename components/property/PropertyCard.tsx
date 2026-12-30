@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { Heart, MapPin, Phone, MessageCircle, Camera, BedDouble, Bath, Move } from 'lucide-react';
 import { cn, formatIndianPrice, formatArea, buildWhatsAppUrl } from '@/lib/utils';
 import { CHRISTMAS_THEME } from '@/lib/constants';
+import { sortPropertyMedia } from '@/lib/media/image-upload';
 import { SantaHatIcon } from '@/components/christmas/ChristmasAccents';
 import type { PropertyListing } from '@/lib/types';
 
 interface PropertyCardProps {
   listing: PropertyListing & {
-    media?: { url: string; is_primary?: boolean }[];
+    media?: { url: string; is_primary?: boolean; sort_order?: number }[];
     attributes?: Record<string, string | number | boolean>;
   };
   className?: string;
@@ -62,7 +63,7 @@ export default function PropertyCard({
   const [imgError, setImgError] = useState(false);
 
   const badge    = TX_BADGE[listing.transaction_type] ?? TX_BADGE.sale;
-  const images   = listing.media?.filter(m => m.url) ?? [];
+  const images   = sortPropertyMedia(listing.media?.filter(m => m.url) ?? []);
   const imgUrl   = images[0]?.url ?? null;
   const imgCount = images.length;
 

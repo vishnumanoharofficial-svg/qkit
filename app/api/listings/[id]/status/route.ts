@@ -32,23 +32,46 @@ export async function PATCH(
       { auth: { autoRefreshToken: false, persistSession: false } }
     );
 
-    // Verify the listing belongs to this user (matched by seller_phone = session.phone)
+    // Fetch listing to verify existence & ownership
     const { data: listing } = await supabase
       .from('property_listings')
-      .select('id, status, seller_phone')
+      .select('id, status, seller_phone, user_id, published_at')
       .eq('id', id)
       .maybeSingle();
 
     if (!listing) {
       return NextResponse.json({ error: 'Listing not found' }, { status: 404 });
     }
-    if (listing.seller_phone !== session.phone) {
+
+    // Verify ownership via owner_email in property_attributes (primary),
+    // with seller_phone (legacy) and user_id as fallbacks
+    const { data: ownerAttr } = await supabase
+      .from('property_attributes')
+      .select('field_value')
+      .eq('listing_id', id)
+      .eq('field_key', 'owner_email')
+      .maybeSingle();
+
+    const normalizedEmail = (session.phone ?? '').trim().toLowerCase();
+    const ownsViaAttr  = (ownerAttr?.field_value ?? '').trim().toLowerCase() === normalizedEmail;
+    const ownsViaPhone = (listing.seller_phone ?? '').trim().toLowerCase() === normalizedEmail;
+    const ownsViaUser  = !!session.userId && listing.user_id === session.userId;
+
+    if (!ownsViaAttr && !ownsViaPhone && !ownsViaUser) {
       return NextResponse.json({ error: 'Forbidden — not your listing' }, { status: 403 });
+    }
+
+    const patch: Record<string, string> = {
+      status,
+      updated_at: new Date().toISOString(),
+    };
+    if (status === 'published' && !listing.published_at) {
+      patch.published_at = new Date().toISOString();
     }
 
     const { error } = await supabase
       .from('property_listings')
-      .update({ status, updated_at: new Date().toISOString() })
+      .update(patch)
       .eq('id', id);
 
     if (error) throw error;

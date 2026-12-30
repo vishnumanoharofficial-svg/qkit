@@ -71,8 +71,12 @@ export default function MyListingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'sold' }),
       });
-      if (res.ok) setListings(prev => prev.map(l => l.id === listingId ? { ...l, status: 'sold' } : l));
-      else alert('Failed to update. Please try again.');
+      if (res.ok) {
+        setListings(prev => prev.map(l => l.id === listingId ? { ...l, status: 'sold' } : l));
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string };
+        alert(data.error ?? 'Failed to mark as sold. Please try again.');
+      }
     } catch { alert('Network error. Please try again.'); }
     finally { setActionLoading(null); }
   }
@@ -85,8 +89,12 @@ export default function MyListingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'published' }),
       });
-      if (res.ok) setListings(prev => prev.map(l => l.id === listingId ? { ...l, status: 'published' } : l));
-      else alert('Failed to update. Please try again.');
+      if (res.ok) {
+        setListings(prev => prev.map(l => l.id === listingId ? { ...l, status: 'published' } : l));
+      } else {
+        const data = await res.json().catch(() => ({})) as { error?: string };
+        alert(data.error ?? 'Failed to re-list property. Please try again.');
+      }
     } catch { alert('Network error. Please try again.'); }
     finally { setActionLoading(null); }
   }

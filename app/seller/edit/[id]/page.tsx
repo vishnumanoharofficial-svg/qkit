@@ -17,6 +17,7 @@ import {
 } from '@/lib/constants';
 import {
   MAX_PROPERTY_IMAGE_SIZE_MB,
+  MAX_PROPERTY_IMAGES_PER_LISTING,
   validateImageFileClient,
   uploadPropertyImageClient,
 } from '@/lib/media/image-upload';
@@ -229,11 +230,14 @@ export default function SellerEditListingPage() {
     }
     if (!valid.length) return;
 
-    const availableSlots = Math.max(0, 20 - images.length);
-    const batch = valid.slice(0, availableSlots);
-    if (!batch.length) {
-      setErrorMsg(`Maximum 20 photos allowed per listing (max ${MAX_PROPERTY_IMAGE_SIZE_MB} MB each).`);
+    const availableSlots = Math.max(0, MAX_PROPERTY_IMAGES_PER_LISTING - images.length);
+    if (availableSlots <= 0) {
+      setErrorMsg(`Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images allowed per property ad (max ${MAX_PROPERTY_IMAGE_SIZE_MB} MB each).`);
       return;
+    }
+    const batch = valid.slice(0, availableSlots);
+    if (valid.length > availableSlots) {
+      setErrorMsg(`Only ${availableSlots} more image${availableSlots === 1 ? '' : 's'} could be added (max ${MAX_PROPERTY_IMAGES_PER_LISTING} images per ad).`);
     }
 
     const placeholders: EditableImage[] = batch.map(f => ({
@@ -610,9 +614,14 @@ export default function SellerEditListingPage() {
 
             {/* ── Photos ── */}
             <section className="card p-6">
-              <h2 className="font-heading font-semibold text-lg text-slate-900 mb-1 flex items-center gap-2">
-                <ImageIcon className="w-5 h-5 text-brand-600" /> Property Photos
-              </h2>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <h2 className="font-heading font-semibold text-lg text-slate-900 flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-brand-600" /> Property Photos
+                </h2>
+                <span className="text-xs font-medium text-slate-500">
+                  {images.length} / {MAX_PROPERTY_IMAGES_PER_LISTING} images
+                </span>
+              </div>
               <p className="text-sm text-slate-500 mb-4">
                 Add new photos, remove unwanted ones, or set a new cover photo. First photo is shown on property cards.
               </p>
@@ -642,7 +651,9 @@ export default function SellerEditListingPage() {
                 <p className="font-medium text-slate-700 text-sm">
                   {dragOver ? 'Drop photos here…' : 'Click to upload or drag & drop photos'}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">JPG, PNG, WebP — max 10 MB each · Up to 20 photos</p>
+                <p className="text-xs text-slate-400 mt-1">
+                  JPG, PNG, WebP — max {MAX_PROPERTY_IMAGE_SIZE_MB} MB per image · Up to {MAX_PROPERTY_IMAGES_PER_LISTING} images per ad
+                </p>
               </div>
 
               {images.length > 0 && (

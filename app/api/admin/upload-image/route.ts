@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-
-const BUCKET = 'property-images';
-const MAX_SIZE_MB = 10;
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+import {
+  PROPERTY_IMAGE_BUCKET,
+  MAX_PROPERTY_IMAGE_BYTES,
+  MAX_PROPERTY_IMAGE_SIZE_MB,
+  ALLOWED_IMAGE_MIME_TYPES,
+  normalizeImageFileMeta,
+} from '@/lib/media/image-upload';
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -23,73 +26,60 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 });
     }
 
-    // Validate file type
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: `Invalid file type. Allowed: JPG, PNG, WebP` },
-        { status: 400 }
-      );
+    // Validate file type (with extension/alias fallback)
+    const meta = normalizeImageFileMeta(file.name, file.type);
+    if (!meta.ok) {
+      return NextResponse.json({ error: meta.error }, { status: 400 });
     }
 
-    // Validate file size
-    const sizeMB = file.size / (1024 * 1024);
-    if (sizeMB > MAX_SIZE_MB) {
+    // Validate file size (max 20 MB)
+    if (file.size <= 0) {
+      return NextResponse.json({ error: 'Image file is empty.' }, { status: 400 });
+    }
+    if (file.size > MAX_PROPERTY_IMAGE_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
       return NextResponse.json(
-        { error: `File too large. Max size is ${MAX_SIZE_MB}MB` },
+        { error: `File is ${sizeMb} MB. Max allowed size is ${MAX_PROPERTY_IMAGE_SIZE_MB} MB.` },
         { status: 400 }
       );
     }
 
     const supabase = getAdminClient();
 
-    // If Supabase not configured, return a placeholder success
     if (!supabase) {
-      return NextResponse.json({
-        url: `https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800`,
-        mock: true,
-        message: 'Mock URL returned — Supabase not configured',
-      });
+      return NextResponse.json(
+        { error: 'Storage is not configured on this server.' },
+        { status: 500 }
+      );
     }
 
-    // Generate unique filename
-    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const timestamp = Date.now();
-    const random = Math.random().toString(36).slice(2, 8);
-    const fileName = `properties/${timestamp}-${random}.${ext}`;
+    const fileName = `properties/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${meta.ext}`;
+    const buffer = Buffer.from(await file.arrayBuffer());
 
-    // Convert File to ArrayBuffer then to Buffer
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    // Try to upload — if bucket doesn't exist, create it first
-    let { data, error } = await supabase.storage
-      .from(BUCKET)
+    let { error } = await supabase.storage
+      .from(PROPERTY_IMAGE_BUCKET)
       .upload(fileName, buffer, {
-        contentType: file.type,
+        contentType: meta.contentType,
         upsert: false,
       });
 
-    // If bucket doesn't exist, create it and retry
-    if (error && (error.message.includes('Bucket not found') || error.message.includes('bucket') || error.message.includes('not found'))) {
-      const { error: createError } = await supabase.storage.createBucket(BUCKET, {
+    if (error && /not found|bucket/i.test(error.message)) {
+      const { error: createError } = await supabase.storage.createBucket(PROPERTY_IMAGE_BUCKET, {
         public: true,
-        fileSizeLimit: MAX_SIZE_MB * 1024 * 1024,
-        allowedMimeTypes: ALLOWED_TYPES,
+        fileSizeLimit: MAX_PROPERTY_IMAGE_BYTES,
+        allowedMimeTypes: [...ALLOWED_IMAGE_MIME_TYPES, 'image/jpg'],
       });
 
       if (createError && !createError.message.includes('already exists')) {
         return NextResponse.json({ error: `Storage setup failed: ${createError.message}` }, { status: 500 });
       }
 
-      // Retry upload
       const retry = await supabase.storage
-        .from(BUCKET)
+        .from(PROPERTY_IMAGE_BUCKET)
         .upload(fileName, buffer, {
-          contentType: file.type,
+          contentType: meta.contentType,
           upsert: false,
         });
-
-      data = retry.data;
       error = retry.error;
     }
 
@@ -98,9 +88,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    // Get public URL
     const { data: urlData } = supabase.storage
-      .from(BUCKET)
+      .from(PROPERTY_IMAGE_BUCKET)
       .getPublicUrl(fileName);
 
     return NextResponse.json({

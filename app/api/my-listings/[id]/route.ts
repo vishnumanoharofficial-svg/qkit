@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 import { verifySessionToken, COOKIE_NAME } from '@/lib/auth/session';
+import { MAX_PROPERTY_IMAGES_PER_LISTING } from '@/lib/media/image-upload';
 
 function getSupabase() {
   return createClient(
@@ -163,6 +164,17 @@ export async function PATCH(
 
     if (!title?.trim() || !transaction_type || !price || Number(price) <= 0 || !area || Number(area) <= 0 || !seller_name?.trim() || !seller_phone?.trim()) {
       return NextResponse.json({ error: 'Please fill in all required fields with valid values' }, { status: 400 });
+    }
+
+    if (media_changed === true && Array.isArray(media_urls)) {
+      const incomingValidUrls = media_urls
+        .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()));
+      if (incomingValidUrls.length > MAX_PROPERTY_IMAGES_PER_LISTING) {
+        return NextResponse.json(
+          { error: `Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images are allowed per property ad.` },
+          { status: 400 }
+        );
+      }
     }
 
     // Resolve category_id if category_slug changed

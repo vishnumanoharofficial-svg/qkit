@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { generateListingId, slugify } from '@/lib/utils';
+import { MAX_PROPERTY_IMAGES_PER_LISTING } from '@/lib/media/image-upload';
 import { cookies } from 'next/headers';
 import { verifySessionToken, COOKIE_NAME } from '@/lib/auth/session';
 
@@ -108,6 +109,21 @@ export async function POST(request: NextRequest) {
     // Basic validation
     if (!title || !transaction_type || !price || !area || !seller_name || !seller_phone) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    if (media_urls !== undefined && !Array.isArray(media_urls)) {
+      return NextResponse.json({ error: 'Invalid media_urls format.' }, { status: 400 });
+    }
+
+    const cleanMediaUrls = Array.isArray(media_urls)
+      ? media_urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map(u => u.trim())
+      : [];
+
+    if (cleanMediaUrls.length > MAX_PROPERTY_IMAGES_PER_LISTING) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images are allowed per property ad.` },
+        { status: 400 }
+      );
     }
 
     const listing_id = generateListingId();
@@ -217,14 +233,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert media references — fail loudly if media rows cannot be saved
-    if (media_urls !== undefined && !Array.isArray(media_urls)) {
-      return NextResponse.json({ error: 'Invalid media_urls format.' }, { status: 400 });
-    }
-
-    const cleanMediaUrls = Array.isArray(media_urls)
-      ? media_urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map(u => u.trim())
-      : [];
-
     if (cleanMediaUrls.length > 0) {
       const mediaRows = cleanMediaUrls.map((url, i) => ({
         listing_id: listing.id,

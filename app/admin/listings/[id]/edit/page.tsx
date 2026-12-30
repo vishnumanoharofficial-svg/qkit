@@ -14,6 +14,11 @@ import {
   SELLER_TYPES, FURNISHING_TYPES, BHK_TYPES,
 } from '@/lib/constants';
 import {
+  MAX_PROPERTY_IMAGE_SIZE_MB,
+  MAX_PROPERTY_IMAGES_PER_LISTING,
+  validateImageFileClient,
+} from '@/lib/media/image-upload';
+import {
   BLOCKS_AND_PANCHAYATS,
   ALL_KOTTAYAM_LOCATIONS,
   MUNICIPALITIES,
@@ -139,19 +144,36 @@ export default function AdminEditPropertyPage() {
   }, []);
 
   const handleFiles = useCallback(async (files: FileList | File[]) => {
-    const valid = Array.from(files).filter(
-      f => ['image/jpeg','image/jpg','image/png','image/webp'].includes(f.type) && f.size <= 10*1024*1024
-    );
-    if (!valid.length) return;
+    const valid: File[] = [];
+    const errors: string[] = [];
 
-    const placeholders: UploadedImage[] = valid.map(f => ({
+    for (const f of Array.from(files)) {
+      const check = validateImageFileClient(f);
+      if (check.ok) valid.push(f);
+      else errors.push(check.error);
+    }
+
+    const remaining = Math.max(0, MAX_PROPERTY_IMAGES_PER_LISTING - images.length);
+    if (remaining <= 0) {
+      setError(`Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images allowed per property ad (max ${MAX_PROPERTY_IMAGE_SIZE_MB} MB each).`);
+      return;
+    }
+
+    const batch = valid.slice(0, remaining);
+    if (valid.length > remaining) {
+      errors.push(`Only ${remaining} more image${remaining === 1 ? '' : 's'} could be added (max ${MAX_PROPERTY_IMAGES_PER_LISTING} images per ad).`);
+    }
+    if (errors.length > 0) setError(errors.join(' '));
+    if (!batch.length) return;
+
+    const placeholders: UploadedImage[] = batch.map(f => ({
       url: '', name: f.name, preview: URL.createObjectURL(f), uploading: true,
     }));
     setImages(prev => [...prev, ...placeholders]);
 
-    for (let i = 0; i < valid.length; i++) {
+    for (let i = 0; i < batch.length; i++) {
       try {
-        const url = await uploadFile(valid[i]);
+        const url = await uploadFile(batch[i]);
         setImages(prev => prev.map(img =>
           img.preview === placeholders[i].preview
             ? { ...img, url: url ?? '', uploading: false }
@@ -166,7 +188,7 @@ export default function AdminEditPropertyPage() {
         ));
       }
     }
-  }, [uploadFile]);
+  }, [images.length, uploadFile]);
 
   const removeImage = (index: number) => {
     setImages(prev => {
@@ -364,7 +386,7 @@ export default function AdminEditPropertyPage() {
             <ImageIcon className="w-5 h-5 text-brand-600" />Property Images
           </h2>
           <p className="text-sm text-slate-500 mb-4">
-            Existing images are shown. Remove any, add new ones. First image is the cover photo.
+            Existing images are shown ({images.length} / {MAX_PROPERTY_IMAGES_PER_LISTING}). Remove any or add new ones. First image is the cover photo.
           </p>
 
           {/* Drop zone */}
@@ -383,7 +405,7 @@ export default function AdminEditPropertyPage() {
               onChange={e => e.target.files && handleFiles(e.target.files)} />
             <Upload className={cn('w-7 h-7 mx-auto mb-2', dragOver ? 'text-brand-600' : 'text-slate-400')} />
             <p className="font-medium text-slate-700 text-sm">{dragOver ? 'Drop images here' : 'Add more images'}</p>
-            <p className="text-xs text-slate-400 mt-1">or <span className="text-brand-600 font-medium">click to browse</span> · JPG, PNG, WebP · Max 10 MB</p>
+            <p className="text-xs text-slate-400 mt-1">or <span className="text-brand-600 font-medium">click to browse</span> · JPG, PNG, WebP · Max {MAX_PROPERTY_IMAGE_SIZE_MB} MB per image · Up to {MAX_PROPERTY_IMAGES_PER_LISTING} images</p>
           </div>
 
           {uploadingCount > 0 && (
@@ -456,11 +478,13 @@ export default function AdminEditPropertyPage() {
                   )}
                 </div>
               ))}
-              <button type="button" onClick={() => fileInputRef.current?.click()}
-                className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-200 hover:border-brand-400 hover:bg-slate-50 transition-all flex flex-col items-center justify-center text-slate-400 hover:text-brand-600">
-                <Upload className="w-5 h-5 mb-1" />
-                <span className="text-xs font-medium">Add more</span>
-              </button>
+              {images.length < MAX_PROPERTY_IMAGES_PER_LISTING && (
+                <button type="button" onClick={() => fileInputRef.current?.click()}
+                  className="aspect-[4/3] rounded-xl border-2 border-dashed border-slate-200 hover:border-brand-400 hover:bg-slate-50 transition-all flex flex-col items-center justify-center text-slate-400 hover:text-brand-600">
+                  <Upload className="w-5 h-5 mb-1" />
+                  <span className="text-xs font-medium">Add more</span>
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { MAX_PROPERTY_IMAGES_PER_LISTING } from '@/lib/media/image-upload';
 
 function getSupabase() {
   return createClient(
@@ -108,6 +109,29 @@ export async function PATCH(
     }
     if (is_featured    !== undefined) patch.is_featured     = Boolean(is_featured);
     if (is_verified    !== undefined) patch.is_verified     = Boolean(is_verified);
+
+    // Enforce max 9 images per listing on the backend before mutating
+    if (Array.isArray(image_urls) && image_urls.length > 0) {
+      if (replace_images) {
+        if (image_urls.length > MAX_PROPERTY_IMAGES_PER_LISTING) {
+          return NextResponse.json(
+            { error: `Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images are allowed per property ad.` },
+            { status: 400 }
+          );
+        }
+      } else {
+        const { count: existingCount } = await supabase
+          .from('property_media')
+          .select('id', { count: 'exact', head: true })
+          .eq('listing_id', id);
+        if ((existingCount ?? 0) + image_urls.length > MAX_PROPERTY_IMAGES_PER_LISTING) {
+          return NextResponse.json(
+            { error: `Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images are allowed per property ad.` },
+            { status: 400 }
+          );
+        }
+      }
+    }
 
     const { data: updated, error: patchErr } = await supabase
       .from('property_listings')

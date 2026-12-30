@@ -1,6 +1,7 @@
 export const PROPERTY_IMAGE_BUCKET = 'property-images';
-export const MAX_PROPERTY_IMAGE_SIZE_MB = 10;
+export const MAX_PROPERTY_IMAGE_SIZE_MB = 20;
 export const MAX_PROPERTY_IMAGE_BYTES = MAX_PROPERTY_IMAGE_SIZE_MB * 1024 * 1024;
+export const MAX_PROPERTY_IMAGES_PER_LISTING = 9;
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'] as const;
 
@@ -101,7 +102,7 @@ async function readResponseError(res: Response, fallback: string): Promise<strin
 }
 
 /**
- * Uploads a single property image reliably (supports up to 10 MB):
+ * Uploads a single property image reliably (supports up to 20 MB):
  * 1. Primary path: Direct signed upload to Supabase Storage (bypasses Vercel's 4.5 MB body limit).
  * 2. Fallback path: Compresses oversized images (> 3.5 MB) client-side and posts to /api/upload-image.
  * Always throws a clear human-readable Error on failure.

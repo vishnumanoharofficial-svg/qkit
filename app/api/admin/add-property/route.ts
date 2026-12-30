@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { MAX_PROPERTY_IMAGES_PER_LISTING } from '@/lib/media/image-upload';
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -49,6 +50,16 @@ export async function POST(request: NextRequest) {
     if (!title || !price || !area || !seller_name || !seller_phone) {
       return NextResponse.json(
         { error: 'Missing required fields: title, price, area, seller_name, seller_phone' },
+        { status: 400 }
+      );
+    }
+
+    const cleanImageUrls = Array.isArray(image_urls)
+      ? image_urls.filter((u: unknown): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map((u: string) => u.trim())
+      : [];
+    if (cleanImageUrls.length > MAX_PROPERTY_IMAGES_PER_LISTING) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images are allowed per property ad.` },
         { status: 400 }
       );
     }
@@ -192,8 +203,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert media if image URLs provided
-    if (image_urls.length > 0) {
-      const mediaRows = image_urls.map((url: string, index: number) => ({
+    if (cleanImageUrls.length > 0) {
+      const mediaRows = cleanImageUrls.map((url: string, index: number) => ({
         listing_id: listing.id,
         url,
         type: 'image',
@@ -206,8 +217,13 @@ export async function POST(request: NextRequest) {
         .insert(mediaRows);
 
       if (mediaError) {
-        console.warn('Media insert warning:', mediaError.message);
-        // Non-fatal: listing is created, media failed
+        console.error('Media insert error:', mediaError);
+        await supabase.from('property_attributes').delete().eq('listing_id', listing.id);
+        await supabase.from('property_listings').delete().eq('id', listing.id);
+        return NextResponse.json(
+          { error: `Failed to save uploaded images: ${mediaError.message}` },
+          { status: 500 }
+        );
       }
     }
 

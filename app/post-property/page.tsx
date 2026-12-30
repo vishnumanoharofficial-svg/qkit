@@ -15,6 +15,7 @@ import { PROPERTY_CATEGORIES, POST_TRANSACTION_TYPES, AREA_UNITS, SELLER_TYPES }
 import {
   MAX_PROPERTY_IMAGE_BYTES,
   MAX_PROPERTY_IMAGE_SIZE_MB,
+  MAX_PROPERTY_IMAGES_PER_LISTING,
   validateImageFileClient,
   uploadPropertyImageClient,
 } from '@/lib/media/image-upload';
@@ -101,13 +102,13 @@ export default function PostPropertyPage() {
     }
 
     if (valid.length > 0) {
-      const remaining = Math.max(0, 20 - images.length);
+      const remaining = Math.max(0, MAX_PROPERTY_IMAGES_PER_LISTING - images.length);
       if (remaining <= 0) {
-        invalidMessages.push('Maximum 20 photos allowed per listing.');
+        invalidMessages.push(`Maximum ${MAX_PROPERTY_IMAGES_PER_LISTING} images allowed per property ad.`);
       } else {
         const accepted = valid.slice(0, remaining);
         if (valid.length > remaining) {
-          invalidMessages.push(`Only ${remaining} more photo(s) could be added (max 20 total).`);
+          invalidMessages.push(`Only ${remaining} more photo${remaining === 1 ? '' : 's'} could be added (max ${MAX_PROPERTY_IMAGES_PER_LISTING} images per ad).`);
         }
         setImages(prev => [...prev, ...accepted]);
         const urls = accepted.map(f => URL.createObjectURL(f));
@@ -126,7 +127,7 @@ export default function PostPropertyPage() {
       'image/png': ['.png'],
       'image/webp': ['.webp'],
     },
-    maxFiles: 20,
+    maxFiles: MAX_PROPERTY_IMAGES_PER_LISTING,
     maxSize: MAX_PROPERTY_IMAGE_BYTES,
     onDrop: (accepted, rejections) => {
       const rejectionMsgs = rejections.map(r => {
@@ -589,7 +590,12 @@ export default function PostPropertyPage() {
 
                 {/* Image upload */}
                 <div className="mb-6">
-                  <label className="label">Property Photos (up to 20)</label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="label mb-0">Property Photos (up to {MAX_PROPERTY_IMAGES_PER_LISTING})</label>
+                    <span className="text-xs font-medium text-slate-500">
+                      {previews.length} / {MAX_PROPERTY_IMAGES_PER_LISTING} selected
+                    </span>
+                  </div>
                   <div {...getRootProps()} className={cn(
                     'border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all',
                     isDragActive ? 'border-brand-400 bg-brand-50' : 'border-slate-200 hover:border-brand-300 hover:bg-slate-50'
@@ -599,7 +605,7 @@ export default function PostPropertyPage() {
                     <p className="font-medium text-slate-600 text-sm">
                       {isDragActive ? 'Drop photos here…' : 'Click to upload or drag & drop'}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP — max {MAX_PROPERTY_IMAGE_SIZE_MB} MB each · Up to 20 photos</p>
+                    <p className="text-xs text-slate-400 mt-1">JPG, PNG, WEBP — max {MAX_PROPERTY_IMAGE_SIZE_MB} MB per image · Up to {MAX_PROPERTY_IMAGES_PER_LISTING} images per ad</p>
                   </div>
 
                   {imageError && (
@@ -623,7 +629,7 @@ export default function PostPropertyPage() {
                           </button>
                         </div>
                       ))}
-                      {previews.length < 20 && (
+                      {previews.length < MAX_PROPERTY_IMAGES_PER_LISTING && (
                         <label className="aspect-square rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center cursor-pointer hover:border-brand-300 transition-colors">
                           <Plus className="w-5 h-5 text-slate-400" />
                           <span className="text-xs text-slate-400 mt-1">Add more</span>
